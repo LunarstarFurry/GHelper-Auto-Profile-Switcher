@@ -18,5 +18,17 @@ namespace GHelperAutoProfileSwitcher
                 mainWindow.Show();
             }
         }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            LiveStateWriter.WriteCleared();
+            base.OnExit(e);
+        }
+
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            LiveStateWriter.WriteCleared();
+            base.OnSessionEnding(e);
+        }
     }
 }

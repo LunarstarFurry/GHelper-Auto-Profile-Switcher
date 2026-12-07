@@ -27,6 +27,7 @@ namespace GHelperAutoProfileSwitcher
         private IntPtr _currentIconHandle = IntPtr.Zero;
         private bool _isSwitching = false;
         private bool _hadMatchedProfile = false;
+        private string? _matchedProfileName = null;
 
         private bool _isPaused = false;
         private DateTime? _pauseUntil = null;
@@ -188,6 +189,7 @@ namespace GHelperAutoProfileSwitcher
 
             SetupTrayIcon();
             CheckStartWithWindows();
+            LiveStateWriter.WriteIfChanged(false, null, _currentMode, _isPaused);
 
             _timer = new DispatcherTimer();
             _timer.Interval = TimeSpan.FromSeconds(5);
@@ -231,6 +233,7 @@ namespace GHelperAutoProfileSwitcher
 
             contextMenu.Items.Add("Exit", null, (s, e) => 
             {
+                LiveStateWriter.WriteCleared(_defaultMode);
                 CleanupTrayIcon();
                 Application.Current.Shutdown();
             });
@@ -261,6 +264,7 @@ namespace GHelperAutoProfileSwitcher
 
         protected override void OnClosed(EventArgs e)
         {
+            LiveStateWriter.WriteCleared(_defaultMode);
             CleanupTrayIcon();
             base.OnClosed(e);
         }
@@ -311,12 +315,14 @@ namespace GHelperAutoProfileSwitcher
 
             TargetMode targetMode = _defaultMode;
             bool hasMatchedProfile = false;
+            string? matchedProfileName = null;
 
             foreach (var profile in _profiles)
             {
                 if (runningProcesses.Contains(profile.ProcessName))
                 {
                     hasMatchedProfile = true;
+                    matchedProfileName = profile.ProcessName;
                     targetMode = profile.Mode;
                     if (targetMode == TargetMode.Turbo) break;
                 }
@@ -324,6 +330,7 @@ namespace GHelperAutoProfileSwitcher
 
             bool isAppExit = _hadMatchedProfile && !hasMatchedProfile;
             _hadMatchedProfile = hasMatchedProfile;
+            _matchedProfileName = matchedProfileName;
 
             TargetMode? actualMode = GHelperStatus.GetCurrentMode();
             bool needsSwitch = _currentMode != targetMode || (actualMode.HasValue && actualMode.Value != targetMode);
@@ -332,6 +339,8 @@ namespace GHelperAutoProfileSwitcher
             {
                 await ApplyModeChangeAsync(targetMode, isAppExit);
             }
+
+            LiveStateWriter.WriteIfChanged(hasMatchedProfile, _matchedProfileName, _currentMode, _isPaused);
         }
 
         private async Task ApplyModeChangeAsync(TargetMode targetMode, bool isAppExit)
@@ -516,6 +525,7 @@ namespace GHelperAutoProfileSwitcher
             
             UpdatePauseUI();
             UpdateTrayIcon();
+            LiveStateWriter.WriteIfChanged(_hadMatchedProfile, _matchedProfileName, _currentMode, _isPaused);
         }
 
         private void ResumeAgent()
@@ -526,6 +536,7 @@ namespace GHelperAutoProfileSwitcher
             UpdatePauseUI();
             UpdateTrayIcon();
             PauseDurationComboBox.SelectedIndex = _lastSelectedPauseIndex;
+            LiveStateWriter.WriteIfChanged(_hadMatchedProfile, _matchedProfileName, _currentMode, _isPaused);
         }
 
         private void UpdatePauseUI()
