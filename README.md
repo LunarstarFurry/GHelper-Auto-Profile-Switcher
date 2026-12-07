@@ -9,6 +9,7 @@ A lightweight Windows application that automatically switches [G-Helper](https:/
 - **Start with Windows:** Easily configure the app to launch automatically when you boot your PC.
 - **Simple UI:** Add, remove, and manage your app profiles with an intuitive graphical interface.
 - **Pause Timer:** Allow to Temporary / Permanatly pause the agent from working without closing it
+- **Live State File:** Atomically writes `%APPDATA%\GHelperAutoProfileSwitcher\state.json` whenever the matched profile, mode, or pause state changes so external tools (like LunarSense) can read the active profile without polling Windows processes.
 
 ## Requirements
 - Windows OS
@@ -38,6 +39,27 @@ To build the project yourself:
 2. Click **Add Current App** to select a currently running application and assign a target mode (e.g., Turbo, Silent, Balanced).
 3. Check the **Start with Windows** option to ensure it runs continuously in the background.
 4. Minimize the application to the system tray to keep it out of the way.
+
+## Live State File (External Tools)
+External tools can read the currently matched profile and mode from:
+```text
+%APPDATA%\GHelperAutoProfileSwitcher\state.json
+```
+
+The file is written atomically (`state.json.tmp` -> `state.json`) **only when the matched state, mode, or pause state changes** (zero per-tick disk I/O), and is reset to `"matched": false` when the app exits.
+
+```json
+{
+  "matched": true,
+  "profile_name": "VRChat",
+  "process_name": "VRChat.exe",
+  "mode": "Turbo",
+  "paused": false,
+  "updated_at": "2026-12-07T11:40:00Z"
+}
+```
+
+When no profile is matched, `"matched"` is `false`, `"profile_name"` and `"process_name"` are `""`, and `"mode"` reflects the current/default mode.
 
 ## ScreenShots
 <img width="734" height="555" alt="image" src="https://github.com/user-attachments/assets/6bb8905e-22fd-43d8-94c6-1fd8c360632e" />
